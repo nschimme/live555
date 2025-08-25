@@ -149,6 +149,12 @@ Boolean parseRTSPRequestString(char const* reqStr, unsigned reqStrSize,
       decodeURL(resultURLPreSuffix);
 
       i = k + 7; // to go past " RTSP/"
+
+      // Now, seek to the end of the line:
+      while (i < reqStrSize && reqStr[i] != '\r' && reqStr[i] != '\n') ++i;
+      // Skip over the line ending characters:
+      while (i < reqStrSize && (reqStr[i] == '\r' || reqStr[i] == '\n')) ++i;
+
       parseSucceeded = True;
       break;
     }
@@ -159,7 +165,7 @@ Boolean parseRTSPRequestString(char const* reqStr, unsigned reqStrSize,
   // then read everything up to the next \r or \n as 'CSeq':
   parseSucceeded = False;
   for (j = i; (int)j < (int)(reqStrSize-5); ++j) {
-    if (_strncasecmp("CSeq:", &reqStr[j], 5) == 0) {
+    if ((j == i || reqStr[j-1] == '\n' || reqStr[j-1] == '\r') && _strncasecmp("CSeq:", &reqStr[j], 5) == 0) {
       j += 5;
       while (j < reqStrSize && (reqStr[j] ==  ' ' || reqStr[j] == '\t')) ++j;
       unsigned n;
@@ -182,7 +188,7 @@ Boolean parseRTSPRequestString(char const* reqStr, unsigned reqStrSize,
   // then read everything up to the next \r or \n as 'Session':
   resultSessionIdStr[0] = '\0'; // default value (empty string)
   for (j = i; (int)j < (int)(reqStrSize-8); ++j) {
-    if (_strncasecmp("Session:", &reqStr[j], 8) == 0) {
+    if ((j == i || reqStr[j-1] == '\n' || reqStr[j-1] == '\r') && _strncasecmp("Session:", &reqStr[j], 8) == 0) {
       j += 8;
       while (j < reqStrSize && (reqStr[j] ==  ' ' || reqStr[j] == '\t')) ++j;
       unsigned n;
@@ -202,7 +208,7 @@ Boolean parseRTSPRequestString(char const* reqStr, unsigned reqStrSize,
   // Also: Look for "Content-Length:" (optional, case insensitive)
   contentLength = 0; // default value
   for (j = i; (int)j < (int)(reqStrSize-15); ++j) {
-    if (_strncasecmp("Content-Length:", &(reqStr[j]), 15) == 0) {
+    if ((j == i || reqStr[j-1] == '\n' || reqStr[j-1] == '\r') && _strncasecmp("Content-Length:", &(reqStr[j]), 15) == 0) {
       j += 15;
       while (j < reqStrSize && (reqStr[j] ==  ' ' || reqStr[j] == '\t')) ++j;
       unsigned num;
